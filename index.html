@@ -1,0 +1,135 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>登下校管理システム 第18試作</title>
+
+  <style>
+    body {
+      font-family: sans-serif;
+      text-align: center;
+      background: #f4f5f7;
+      margin: 0;
+      padding: 24px;
+      color: #333;
+    }
+
+    h1 {
+      font-size: 24px;
+    }
+
+    video {
+      width: 100%;
+      max-width: 640px;
+      background: #222;
+      border-radius: 12px;
+      margin-top: 20px;
+    }
+
+    button {
+      font-size: 20px;
+      padding: 16px 32px;
+      border: none;
+      border-radius: 10px;
+      background: #2563eb;
+      color: white;
+      cursor: pointer;
+      margin: 8px;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+    }
+
+    #status {
+      font-size: 20px;
+      font-weight: bold;
+      margin: 24px 0;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>登下校管理システム</h1>
+  <p>第18試作：ライブカメラ起動試験</p>
+
+  <button id="startButton" onclick="startCamera()">
+    カメラを開始
+  </button>
+
+  <button id="stopButton" onclick="stopCamera()" disabled>
+    カメラを停止
+  </button>
+
+  <div id="status">カメラ起動待ち</div>
+
+  <video id="video" autoplay muted playsinline></video>
+
+  <script>
+    let stream = null;
+
+    const video = document.getElementById("video");
+    const status = document.getElementById("status");
+    const startButton = document.getElementById("startButton");
+    const stopButton = document.getElementById("stopButton");
+
+    async function startCamera() {
+      startButton.disabled = true;
+      status.style.color = "#333";
+      status.textContent = "カメラを起動しています…";
+
+      try {
+        if (!navigator.mediaDevices ||
+            !navigator.mediaDevices.getUserMedia) {
+          throw new Error("カメラ機能を利用できません");
+        }
+
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: {
+            facingMode: {
+              ideal: "environment"
+            }
+          }
+        });
+
+        video.srcObject = stream;
+        await video.play();
+
+        status.style.color = "#15803d";
+        status.textContent = "カメラ起動成功！";
+        stopButton.disabled = false;
+
+      } catch (error) {
+        stopCamera();
+        status.style.color = "#dc2626";
+        status.textContent =
+          "カメラ起動失敗\n" +
+          error.name + "\n" +
+          error.message;
+      }
+    }
+
+    function stopCamera() {
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+      }
+
+      video.srcObject = null;
+      startButton.disabled = false;
+      stopButton.disabled = true;
+
+      status.style.color = "#333";
+      status.textContent = "カメラ停止中";
+    }
+
+    window.addEventListener("pagehide", stopCamera);
+  </script>
+
+</body>
+</html>
