@@ -304,5 +304,103 @@
     window.addEventListener("pagehide", stopCamera);
   </script>
 
+
+  <hr style="margin:30px 0;">
+
+  <h2>第20試作：通信試験</h2>
+
+  <p>Google Apps ScriptのURLを入力してください。</p>
+
+  <input
+    id="gasUrl"
+    type="url"
+    placeholder="https://script.google.com/..."
+    autocomplete="off"
+    style="width:90%;max-width:640px;padding:12px;font-size:16px;"
+  >
+
+  <br>
+
+  <button id="testButton" onclick="testConnection()">
+    通信試験を開始
+  </button>
+
+  <div id="connectionResult"
+    style="font-size:20px;font-weight:bold;margin:20px;white-space:pre-wrap;">
+    通信試験待ち
+  </div>
+
+  <script>
+    async function testConnection() {
+      const result = document.getElementById("connectionResult");
+      const button = document.getElementById("testButton");
+      const input = document.getElementById("gasUrl").value.trim();
+
+      let url;
+
+      try {
+        url = new URL(input);
+
+        if (
+          url.protocol !== "https:" ||
+          url.hostname !== "script.google.com" ||
+          !url.pathname.endsWith("/exec")
+        ) {
+          throw new Error("URL形式が違います");
+        }
+
+        url.searchParams.set("probe", "15");
+
+      } catch (error) {
+        result.style.color = "#dc2626";
+        result.textContent =
+          "Google Apps Scriptの正しいURLを入力してください。";
+        return;
+      }
+
+      button.disabled = true;
+      result.style.color = "#333";
+      result.textContent = "通信中…";
+
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 20000);
+
+      try {
+        const response = await fetch(url.toString(), {
+          method: "GET",
+          mode: "cors",
+          credentials: "include",
+          redirect: "follow",
+          signal: controller.signal
+        });
+
+        const body = await response.text();
+
+        if (response.ok && body.trim() === "ATTENDANCE_OK") {
+          result.style.color = "#15803d";
+          result.textContent =
+            "通信成功！\nATTENDANCE_OK";
+        } else {
+          result.style.color = "#dc2626";
+          result.textContent =
+            "通信確認失敗\nHTTP: " + response.status +
+            "\n期待した応答ではありません。";
+        }
+
+      } catch (error) {
+        result.style.color = "#dc2626";
+        result.textContent =
+          "通信失敗\n" +
+          error.name + "\n" +
+          error.message;
+
+      } finally {
+        clearTimeout(timeout);
+        button.disabled = false;
+      }
+    }
+  </script>
+
 </body>
 </html>
+
